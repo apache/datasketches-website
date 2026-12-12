@@ -379,8 +379,19 @@
 <h4 id="the-serialized-image-of-a-sketch">The Serialized Image of a Sketch</h4>
 <ul>
   <li>The structure (or image) of a serialized sketch is independent of the language from which it was created.</li>
-  <li>The sketch image only contains little-endian primitives, such as int64, int32, int16, int8, double-64, float-32, UTF-8 strings, and simple array structures of those. While these serialized primitives between languages may not be strictly equal they can be interpreted to be logically equivalent. We do not support big-endian serialization.</li>
-  <li>The sketch image is unique for each type of sketch.</li>
+  <li>The sketch image contains little-endian, signed integer primitives of 8, 16, 32, and 64 bits; IEEE-754 floating-point primitives of 32 and 64 bits; UTF-8 strings; and simple array structures of these types with a prefix integer size. We do not support big-endian serialization.</li>
+  <li>There is no “standard” serialization format across all the sketches. The sketch families are quite different from each other in terms of metadata and retained data required to serialize each sketch.  Even within a sketch family, the storage requirements are quite different depending on the mode the sketch is in when serialized.</li>
+  <li>
+    <p>The source code for each sketch documents the serialization format required for that sketch.</p>
+  </li>
+  <li>Convention 1: sketch metadata is stored in a “preamble” before any retained data.</li>
+  <li>Convention 2: the first three bytes of the preamble are defined the same way:
+    <ul>
+      <li>Byte 0 is the size of the preamble in units of longs (8 bytes) or ints (4 bytes).</li>
+      <li>Byte 1 is the serialization version (SerVer).  This rarely changes, but when it does we try to maintain backward compatibility to older versions.</li>
+      <li>The Family ID of the sketch.  So far, the registry for these IDs are in the Java library for historical reasons. We may move the registry to another location at some point in the future.</li>
+    </ul>
+  </li>
   <li>Simply speaking, a sketch image can be viewed as a blob of bytes, which is easily stored and easily transported using many different protocols, including Protobuf, Avro, Thrift, Byte64, etc.</li>
 </ul>
 
@@ -451,31 +462,31 @@
 <h3 id="specific-sketch-features-for-large-data">Specific Sketch Features for Large Data</h3>
 <ul>
   <li>
-    <p><b>Hash Seed Handling</b>. Additional protection for managing hash seeds which is 
+    <p><b>Hash Seed Handling</b>. Additional protection for managing hash seeds which is
 particularly important when processing sensitive user identifiers. Available with Theta Sketches.</p>
   </li>
   <li>
-    <p><a href="/docs/Theta/ThetaPSampling.html">Pre-Sampling</a>. Built-in up-front sampling for cases where additional 
+    <p><a href="/docs/Theta/ThetaPSampling.html">Pre-Sampling</a>. Built-in up-front sampling for cases where additional
 contol is required to limit overall memory consumption when dealing with millions of sketches. Available with Theta Sketches.</p>
   </li>
   <li>
-    <p><a href="/docs/Memory/MemoryComponent.html">Memory Component</a>. 
-Large query systems often require their own heaps outside the JVM in order to better manage garbage collection latencies. 
+    <p><a href="/docs/Memory/MemoryComponent.html">Memory Component</a>.
+Large query systems often require their own heaps outside the JVM in order to better manage garbage collection latencies.
 The Java sketches utilize this powerful component.</p>
   </li>
   <li>
-    <p>Built-in <b>Upper-Bound and Lower-Bound estimators</b>. 
-You are never in the dark about how good of an estimate the sketch is providing. 
-Nearly all the sketches are able to estimate the upper and lower bounds of the estimate given a 
+    <p>Built-in <b>Upper-Bound and Lower-Bound estimators</b>.
+You are never in the dark about how good of an estimate the sketch is providing.
+Nearly all the sketches are able to estimate the upper and lower bounds of the estimate given a
 confidence level.</p>
   </li>
   <li>
-    <p>User configurable trade-offs of accuracy vs. storage space as well as other performance 
+    <p>User configurable trade-offs of accuracy vs. storage space as well as other performance
 tuning options.</p>
   </li>
   <li>
-    <p><b>Small Footprint Per Sketch</b>. The in-memory run-time and storage footprint for both 
-row and column oriented storage are minimized with compact binary representations, which are much smaller 
+    <p><b>Small Footprint Per Sketch</b>. The in-memory run-time and storage footprint for both
+row and column oriented storage are minimized with compact binary representations, which are much smaller
 than the raw input stream and with a well defined upper bound of size.</p>
   </li>
 </ul>
