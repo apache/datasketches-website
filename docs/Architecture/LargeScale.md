@@ -24,14 +24,14 @@ layout: doc_page
 ### Multiple Languages
 
 * The DataSketches library is now available in five languages, Java, C++, Python, Rust and Go.
- 
+
 
 ### Compatibility Across Languages, Software Versions And Binary Serialization Versions
-Large-scale computing environments may have a mix of various platforms utilizing different programming languages each with the possiblity of using different Software Versions of our DataSketches library.  Cross version compatibility of software is a challenge that all platforms face in general, and it is up to the platform maintainers to keep their software up-to-date. This not new and not different with the DataSketches library.  
+Large-scale computing environments may have a mix of various platforms utilizing different programming languages each with the possiblity of using different Software Versions of our DataSketches library.  Cross version compatibility of software is a challenge that all platforms face in general, and it is up to the platform maintainers to keep their software up-to-date. This not new and not different with the DataSketches library.
 
-Nonetheless, it our goal to strive to make it as easy as practically possible to serialize our sketches in one of our supported languages on one platform and to be deserialized in a different supported language, potentially on a different, even remote platform, and perhaps much later in time.  
+Nonetheless, it our goal to strive to make it as easy as practically possible to serialize our sketches in one of our supported languages on one platform and to be deserialized in a different supported language, potentially on a different, even remote platform, and perhaps much later in time.
 
-With this goal in mind, here are some of the key strategic decisions we have made in the development of the DataSketches library. 
+With this goal in mind, here are some of the key strategic decisions we have made in the development of the DataSketches library.
 
 #### Two levels of versioning.
 
@@ -44,9 +44,16 @@ From the user's perspective, as long as the *SerVer* is the same, older *Softwar
 Sketches requiring user-written custom serialize/deserialize code rely on users to port that custom code themselves for cross-version, cross-language, and cross-platform compatibility.
 
 #### The Serialized Image of a Sketch
-* The structure (or image) of a serialized sketch is independent of the language from which it was created. 
-* The sketch image only contains little-endian primitives, such as int64, int32, int16, int8, double-64, float-32, UTF-8 strings, and simple array structures of those. While these serialized primitives between languages may not be strictly equal they can be interpreted to be logically equivalent. We do not support big-endian serialization.
-* The sketch image is unique for each type of sketch.
+* The structure (or image) of a serialized sketch is independent of the language from which it was created.
+* The sketch image contains little-endian, signed integer primitives of 8, 16, 32, and 64 bits; IEEE-754 floating-point primitives of 32 and 64 bits; UTF-8 strings; and simple array structures of these types with a prefix integer size. We do not support big-endian serialization.
+* There is no "standard" serialization format across all the sketches. The sketch families are quite different from each other in terms of metadata and retained data required to serialize each sketch.  Even within a sketch family, the storage requirements are quite different depending on the mode the sketch is in when serialized.
+* The source code for each sketch documents the serialization format required for that sketch.
+
+* Convention 1: sketch metadata is stored in a "preamble" before any retained data.
+* Convention 2: the first three bytes of the preamble are defined the same way:
+    * Byte 0 is the size of the preamble in units of longs (8 bytes) or ints (4 bytes).
+    * Byte 1 is the serialization version (SerVer).  This rarely changes, but when it does we try to maintain backward compatibility to older versions.
+    * The Family ID of the sketch.  So far, the registry for these IDs are in the Java library for historical reasons. We may move the registry to another location at some point in the future.
 * Simply speaking, a sketch image can be viewed as a blob of bytes, which is easily stored and easily transported using many different protocols, including Protobuf, Avro, Thrift, Byte64, etc.
 
 As a result, sketches serialized in one supported language can be interpreted by a different supported language, with the caveat that due to language differences, availability of resources, and time to develop, not all sketches may be available in all languages at the same time.
@@ -59,7 +66,7 @@ We strive to make our sketch library easy to integrate into larger systems by ke
     * All of the Java components and artifacts are Maven Deployable and registered with [The Central Repository](https://search.maven.org/classic/#search%7Cga%7C1%7Cg%3A%22org.apache.datasketches%22)
 
 * [C++ Core](https://datasketches.apache.org/docs/Community/Downloads.html)
-    * The C++ core is written as all header files allowing easy integration into a wide range of operating system environments. 
+    * The C++ core is written as all header files allowing easy integration into a wide range of operating system environments.
 
 * [Python](https://github.com/apache/datasketches-python)
 	* The C++ Core is extended using the python binding library [pybind11](https://github.com/pybind/pybind11) enabling high performance operation from Python.
@@ -76,7 +83,7 @@ We strive to make our sketch library easy to integrate into larger systems by ke
 ### System Integrations
 The following are system integrations that we have been involved with, but there are many more platform integrations out there that were performed by the individual platform teams.
 
-* [Druid Integration](https://datasketches.apache.org/docs/SystemIntegrations/ApacheDruidIntegration.html)  
+* [Druid Integration](https://datasketches.apache.org/docs/SystemIntegrations/ApacheDruidIntegration.html)
 
 * [Apache Hive](https://datasketches.apache.org/docs/SystemIntegrations/ApacheHiveIntegration.html)
 
@@ -86,27 +93,27 @@ The following are system integrations that we have been involved with, but there
 
 * [PostgreSQL](https://datasketches.apache.org/docs/SystemIntegrations/PostgreSQLIntegration.html)
 
-* [Spark Examples](https://datasketches.apache.org/docs/Theta/ThetaSparkExample.html) 
+* [Spark Examples](https://datasketches.apache.org/docs/Theta/ThetaSparkExample.html)
 
 ### Specific Sketch Features for Large Data
-* <b>Hash Seed Handling</b>. Additional protection for managing hash seeds which is 
+* <b>Hash Seed Handling</b>. Additional protection for managing hash seeds which is
 particularly important when processing sensitive user identifiers. Available with Theta Sketches.
 
-* [Pre-Sampling]({{site.docs_dir}}/Theta/ThetaPSampling.html). Built-in up-front sampling for cases where additional 
+* [Pre-Sampling]({{site.docs_dir}}/Theta/ThetaPSampling.html). Built-in up-front sampling for cases where additional
 contol is required to limit overall memory consumption when dealing with millions of sketches. Available with Theta Sketches.
 
-* [Memory Component]({{site.docs_dir}}/Memory/MemoryComponent.html). 
-Large query systems often require their own heaps outside the JVM in order to better manage garbage collection latencies. 
-The Java sketches utilize this powerful component. 
+* [Memory Component]({{site.docs_dir}}/Memory/MemoryComponent.html).
+Large query systems often require their own heaps outside the JVM in order to better manage garbage collection latencies.
+The Java sketches utilize this powerful component.
 
-* Built-in <b>Upper-Bound and Lower-Bound estimators</b>. 
-You are never in the dark about how good of an estimate the sketch is providing. 
-Nearly all the sketches are able to estimate the upper and lower bounds of the estimate given a 
+* Built-in <b>Upper-Bound and Lower-Bound estimators</b>.
+You are never in the dark about how good of an estimate the sketch is providing.
+Nearly all the sketches are able to estimate the upper and lower bounds of the estimate given a
 confidence level.
 
-* User configurable trade-offs of accuracy vs. storage space as well as other performance 
+* User configurable trade-offs of accuracy vs. storage space as well as other performance
 tuning options.
 
-* <b>Small Footprint Per Sketch</b>. The in-memory run-time and storage footprint for both 
-row and column oriented storage are minimized with compact binary representations, which are much smaller 
+* <b>Small Footprint Per Sketch</b>. The in-memory run-time and storage footprint for both
+row and column oriented storage are minimized with compact binary representations, which are much smaller
 than the raw input stream and with a well defined upper bound of size.
